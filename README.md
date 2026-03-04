@@ -53,8 +53,9 @@ The deployed Azure Monitor Workbook provides a five-tab dashboard:
 - **Historical analytics** – Every check result is ingested into a custom Log Analytics table (`SkuAvailability_CL`) for trending and alerting via KQL.
 - **Dashboard** – Pre-built Azure Monitor Workbook with 5 tabs: Current Status, Availability Trend, State Changes, Error Analysis, and Check Performance.
 - **Managed identity** – Zero secrets. Uses user-assigned managed identity for all Azure SDK calls.
-- **Optional VNet isolation** – Deploy with private endpoints, DNS zones, and storage firewall.
+- **Optional VNet isolation** – Deploy with private endpoints, DNS zones, and storage firewall. When networking is enabled without allowed IPs, Storage, Event Grid, and the Function App all disable public network access.
 - **Optional AMPLS** – Route monitoring telemetry through Azure Monitor Private Link Scope.
+- **Deploy scripts** – `deploy.ps1` (Windows) and `deploy.sh` (Linux/macOS) orchestrate the full workflow: tests → Terraform apply → blob upload → function deploy → integration tests. They handle temporary public-access windows for private resources and RBAC setup automatically.
 
 ## Prerequisites
 
@@ -118,14 +119,42 @@ python scripts/validate_config.py sku_config.json
 
 ```bash
 az login
-terraform init
-terraform apply
+
+# PowerShell (Windows)
+.\deploy.ps1 -VarFile terraform.tfvars -AutoApprove
+
+# Bash (Linux/macOS)
+./deploy.sh -f terraform.tfvars -a
 ```
 
-Terraform will:
-1. Create all Azure resources (Function App, Storage, Event Grid, Log Analytics, etc.)
-2. Upload `sku_config.json` to Blob Storage
-3. Deploy the Python function code via `func azure functionapp publish`
+The deploy script will:
+1. Run Python unit tests (fast gate)
+2. Run Terraform plan-level tests (mock providers)
+3. Run `terraform apply` to provision infrastructure
+4. Upload `sku_config.json` to Blob Storage and deploy function code
+5. Run Python integration tests against the live environment
+
+For private deployments (VNet + no allowed IPs), the scripts automatically open
+public access on Storage, Event Grid, and the Function App for steps 4–5, then
+re-lock everything in a `finally` block.
+
+You can also deploy manually:
+
+```bash
+terraform init
+terraform apply -var-file=terraform.tfvars
+
+# Upload config blob
+az storage blob upload \
+  --account-name $(terraform output -raw storage_account_name) \
+  --container-name $(terraform output -raw config_container_name) \
+  --name sku_config.json --file sku_config.json \
+  --auth-mode login --overwrite
+
+# Deploy function code
+cd capacity_checker
+func azure functionapp publish $(terraform output -raw function_app_name) --python --build remote --nozip --force
+```
 
 ### 4. Verify
 
@@ -143,7 +172,7 @@ az monitor log-analytics query \
 
 ### SKU Config File (`sku_config.json`)
 
-The function reads its check list from a JSON blob in Azure Storage. The file is uploaded during `terraform apply` and can be updated independently:
+The function reads its check list from a JSON blob in Azure Storage. The file is uploaded by the deploy scripts and can be updated independently:
 
 ```json
 {
@@ -177,7 +206,7 @@ To update the checks without re-running Terraform:
 # Edit sku_config.json locally, then:
 az storage blob upload \
   --account-name $(terraform output -raw storage_account_name) \
-  --container-name sku-config \
+  --container-name $(terraform output -raw config_container_name) \
   --name sku_config.json \
   --file sku_config.json \
   --auth-mode login \
@@ -191,10 +220,9 @@ az storage blob upload \
 | `subscription_id` | `string` | — | **(required)** Azure subscription ID |
 | `location` | `string` | `germanywestcentral` | Region for monitoring infrastructure |
 | `resource_group_name` | `string` | `rg-sku-availability-alert` | Resource group name |
-| `sku_config_file` | `string` | `sku_config.json` | Path to the local SKU config JSON |
 | `check_interval_cron` | `string` | `0 */5 * * * *` | Check frequency (NCronTab format) |
 | `tags` | `map(string)` | `{}` | Tags applied to all resources |
-| `allowed_ips` | `list(string)` | `[]` | IPs allowed through PaaS firewalls (storage, Event Grid) – works without networking |
+| `allowed_ips` | `list(string)` | `[]` | IPs allowed through PaaS firewalls (storage, Event Grid, Function App) – works without networking |
 | `networking` | `object` | `{}` | VNet + private endpoints config; set `enabled = true` to activate |
 | `networking.enabled` | `bool` | `false` | Enable VNet integration and private endpoints |
 | `networking.enable_ampls` | `bool` | `false` | Central AMPLS exists – set monitoring to private-only ingestion (requires networking) |
@@ -232,10 +260,10 @@ For a complete, deployable example that subscribes to availability events and po
 
 ### Terraform Tests
 
-Plan-level tests that validate all networking modes, DNS strategies, AMPLS, variable validations, and combined configurations using mocked providers (no Azure credentials needed):
+Plan-level tests (56 test blocks across 11 files) that validate all networking modes, DNS strategies, AMPLS, variable validations, and combined configurations using mocked providers (no Azure credentials needed):
 
 ```bash
-terraform test -test-directory=tests
+terraform test
 ```
 
 ### Unit Tests
@@ -247,12 +275,14 @@ pytest tests/unit/ -v
 
 ### Integration Tests
 
-Requires a deployed environment:
+Requires a deployed environment. The deploy scripts run these automatically, but you can also run them manually:
 
 ```bash
 terraform output -json > tests/integration/tf_output.json
 pytest tests/integration/ -v
 ```
+
+Integration test records are tagged with `[INTEGRATION_TEST]` in the `ErrorMessage` field. A session-scoped pytest finalizer automatically submits a Log Analytics purge request after tests complete to clean up test data.
 
 ### Inject Dummy Data
 
@@ -285,6 +315,8 @@ python scripts/validate_config.py sku_config.json
 │   ├── function_app.py        # Main function (timer-triggered)
 │   ├── host.json              # Function host configuration
 │   └── requirements.txt       # Python dependencies
+├── deploy.ps1                 # Full deployment script (PowerShell)
+├── deploy.sh                  # Full deployment script (Bash)
 ├── docs/
 │   └── images/                # Screenshots & GIFs for the README
 ├── examples/
@@ -297,12 +329,12 @@ python scripts/validate_config.py sku_config.json
 │   ├── test_eventgrid.py      # Publish test events
 │   └── validate_config.py     # Validate sku_config.json
 ├── tests/
-│   ├── *.tftest.hcl           # Terraform plan-level tests (mock providers)
+│   ├── *.tftest.hcl           # Terraform plan-level tests (11 files, 56 blocks)
 │   ├── unit/                  # Python unit tests (no Azure calls)
-│   └── integration/           # Integration tests (requires deployment)
+│   └── integration/           # Integration tests (6 tests, auto-cleanup)
 ├── main.tf                    # Core resources, naming, resource groups
-├── function_app.tf            # Function App + deployment
-├── storage.tf                 # Storage account + config blob
+├── function_app.tf            # Function App (Flex Consumption)
+├── storage.tf                 # Storage account + containers
 ├── monitoring.tf              # Log Analytics, App Insights, DCE/DCR
 ├── eventgrid.tf               # Event Grid topic
 ├── identity.tf                # Managed identity + RBAC role assignments
