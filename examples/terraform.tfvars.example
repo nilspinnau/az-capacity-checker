@@ -1,0 +1,79 @@
+# =============================================================================
+# Azure SKU Availability Alert – Example Terraform Variables
+# =============================================================================
+# Copy this file to the project root as terraform.tfvars and fill in your values.
+#
+#   cp examples/terraform.tfvars.example terraform.tfvars
+#
+# Then create your sku_config.json (see examples/sku_config.json).
+# =============================================================================
+
+# ── Required ─────────────────────────────────────────────────────────────────
+subscription_id = "00000000-0000-0000-0000-000000000000"
+
+# ── Optional overrides ───────────────────────────────────────────────────────
+location            = "westeurope"
+resource_group_name = "rg-sku-availability-alert"
+
+# Path to the local SKU config JSON (uploaded to blob storage on deploy)
+sku_config_file = "sku_config.json"
+
+# CRON expression for check frequency (default: every 5 min)
+# check_interval_cron = "0 */5 * * * *"
+
+tags = {
+  environment = "production"
+  project     = "sku-availability-alert"
+}
+
+# ── Networking ───────────────────────────────────────────────────────────────
+# Set `networking.enabled = true` to enable VNet integration + private endpoints.
+# Leave as default (enabled = false) to deploy without any VNet / PE.
+
+# --- Mode 1: Standalone (module creates VNet + subnets + DNS zones) ----------
+# networking = { enabled = true }                # uses default CIDRs (10.1.0.0/24)
+# networking = {
+#   enabled                       = true
+#   vnet_address_space_cidr       = "10.1.0.0/24"
+#   subnet_function_app_cidr      = "10.1.0.0/26"
+#   subnet_private_endpoints_cidr = "10.1.0.64/26"
+# }
+
+# --- Mode 2: BYO VNet (provide VNet ID, subnets are created inside it) ------
+# networking = {
+#   enabled                       = true
+#   vnet_id                       = "/subscriptions/00000000-.../resourceGroups/rg-hub/providers/Microsoft.Network/virtualNetworks/vnet-hub"
+#   subnet_function_app_cidr      = "10.0.8.0/26"
+#   subnet_private_endpoints_cidr = "10.0.8.64/26"
+# }
+
+# --- Mode 3: BYO Subnets (provide existing subnet IDs) ----------------------
+# networking = {
+#   enabled                     = true
+#   subnet_function_app_id      = "/subscriptions/.../subnets/snet-func"
+#   subnet_private_endpoints_id = "/subscriptions/.../subnets/snet-pe"
+# }
+
+# --- Optional: Central DNS via Azure Policy ---------------------------------
+# Set create_private_dns_zones = false when a central hub manages DNS zones
+# and Azure Policy auto-registers A-records for private endpoints.
+# networking = {
+#   enabled                     = true
+#   subnet_function_app_id      = "/subscriptions/.../subnets/snet-func"
+#   subnet_private_endpoints_id = "/subscriptions/.../subnets/snet-pe"
+#   create_private_dns_zones    = false
+# }
+
+# ── AMPLS (centrally managed, inside networking object) ───────────────────────
+# Set enable_ampls = true inside the networking object when a central AMPLS
+# already exists in your environment. This disables public ingestion on
+# App Insights and DCE. The module does NOT create the AMPLS itself.
+# AMPLS requires networking to be enabled.
+# networking = {
+#   enabled      = true
+#   enable_ampls = true
+# }
+
+# ── Storage / Event Grid firewall allow-list ─────────────────────────────────
+# Works independently of networking – you can set this even without VNet.
+# allowed_ips = ["203.0.113.10"]

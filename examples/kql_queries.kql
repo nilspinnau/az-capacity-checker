@@ -1,0 +1,84 @@
+// ============================================================================
+// Example KQL queries for the SkuAvailability_CL custom table
+// Run these in Log Analytics (Logs blade) or in Azure Monitor Workbooks.
+//
+// Availability is determined by on-demand Capacity Reservation probes.
+// ============================================================================
+
+// ── 1. Current availability status (latest record per SKU/location/zone) ────
+SkuAvailability_CL
+| summarize arg_max(TimeGenerated, *) by SkuName, Location, Zone
+| project TimeGenerated, SkuName, Location, Zone, Available, DesiredCount, ErrorCode, CheckDurationSec
+| order by SkuName asc, Location asc, Zone asc
+
+
+// ── 2. Availability timeline for a specific SKU (last 7 days) ───────────────
+SkuAvailability_CL
+| where SkuName == "Standard_D16s_v5" and Location == "westeurope"
+| where TimeGenerated > ago(7d)
+| project TimeGenerated, SkuName, Location, Zone, Available, StateChange, ErrorCode, CheckDurationSec
+| order by TimeGenerated asc
+
+
+// ── 3. Hourly availability heatmap – best deployment windows ────────────────
+//    Shows the % of checks where the SKU was available, grouped by hour-of-day
+//    and day-of-week so you can spot recurring patterns.
+SkuAvailability_CL
+| where TimeGenerated > ago(30d)
+| extend HourOfDay  = hourofday(TimeGenerated),
+         DayOfWeek  = dayofweek(TimeGenerated) / 1h / 24  // 0=Sun .. 6=Sat
+| summarize
+    TotalChecks    = count(),
+    AvailableCount = countif(Available == true),
+    AvailabilityPct = round(100.0 * countif(Available == true) / count(), 1)
+  by SkuName, Location, Zone, DayOfWeek, HourOfDay
+| order by SkuName, Location, Zone, DayOfWeek, HourOfDay
+
+
+// ── 4. State-change log (transitions only) ──────────────────────────────────
+SkuAvailability_CL
+| where StateChange in ("became_available", "became_unavailable")
+| project TimeGenerated, SkuName, Location, Zone, Available, StateChange, ErrorCode, ErrorMessage
+| order by TimeGenerated desc
+
+
+// ── 5. Average availability per day (trend chart) ───────────────────────────
+SkuAvailability_CL
+| where TimeGenerated > ago(30d)
+| summarize AvailabilityPct = round(100.0 * countif(Available == true) / count(), 1)
+  by SkuName, Location, bin(TimeGenerated, 1d)
+| render timechart
+
+
+// ── 6. Mean time between unavailability windows ─────────────────────────────
+SkuAvailability_CL
+| where StateChange == "became_unavailable"
+| order by SkuName, Location, Zone, TimeGenerated asc
+| serialize
+| extend PrevTime = prev(TimeGenerated), PrevSku = prev(SkuName), PrevLoc = prev(Location)
+| where PrevSku == SkuName and PrevLoc == Location
+| extend GapHours = datetime_diff('hour', TimeGenerated, PrevTime)
+| summarize AvgGapHours = round(avg(GapHours), 1), MedianGapHours = round(percentile(GapHours, 50), 1)
+  by SkuName, Location, Zone
+
+
+// ── 7. SKUs that have never been available ──────────────────────────────────
+SkuAvailability_CL
+| summarize AnyAvailable = countif(Available == true) by SkuName, Location, Zone
+| where AnyAvailable == 0
+
+
+// ── 8. Most common error codes when capacity is unavailable ─────────────────
+SkuAvailability_CL
+| where Available == false and isnotempty(ErrorCode)
+| summarize Count = count() by SkuName, Location, Zone, ErrorCode
+| order by Count desc
+
+
+// ── 9. Average check duration per SKU (capacity reservation probe timing) ───
+SkuAvailability_CL
+| where TimeGenerated > ago(7d)
+| summarize AvgDurationSec = round(avg(CheckDurationSec), 1),
+            P95DurationSec = round(percentile(CheckDurationSec, 95), 1)
+  by SkuName, Location, Zone
+| order by AvgDurationSec desc

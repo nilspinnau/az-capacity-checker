@@ -1,0 +1,81 @@
+# =============================================================================
+# Terraform
+# =============================================================================
+*.tfstate
+*.tfstate.*
+.terraform/
+.terraform.lock.hcl
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# User-specific variable files – keep the example, ignore actual values
+*.auto.tfvars
+*.auto.tfvars.json
+terraform.tfvars
+vars.tfvars
+vars.*.tfvars
+
+# User-specific SKU config – keep the example, ignore actual values
+sku_config.json
+!examples/sku_config.json
+
+# =============================================================================
+# Python
+# =============================================================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+*.egg
+.venv/
+venv/
+env/
+ENV/
+.env
+.pytest_cache/
+htmlcov/
+.coverage
+.coverage.*
+
+# =============================================================================
+# Azure Functions
+# =============================================================================
+local.settings.json
+bin/
+**/bin/
+obj/
+.python_packages/
+
+# =============================================================================
+# IDE / OS
+# =============================================================================
+.vs/
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+*.user
+*.suo
+.DS_Store
+Thumbs.db
+
+# =============================================================================
+# Misc
+# =============================================================================
+node_modules/
+__blobstorage__
+__queuestorage__
+__azurite_db*__.json
+tests/reports/
+
+# Large media – use .gif for README, keep .mp4 locally only
+docs/images/*.mp4
+workbook_debug.json

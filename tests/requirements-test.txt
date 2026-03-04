@@ -1,0 +1,11 @@
+pytest>=7.0
+pytest-mock>=3.10
+responses>=0.23
+azure-functions
+azure-identity
+azure-data-tables
+azure-storage-blob
+azure-mgmt-compute
+azure-eventgrid
+azure-monitor-ingestion
+azure-core

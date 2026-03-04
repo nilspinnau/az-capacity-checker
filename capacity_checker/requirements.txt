@@ -1,0 +1,8 @@
+azure-functions~=1.21
+azure-identity~=1.19
+azure-data-tables~=12.6
+azure-storage-blob~=12.24
+azure-mgmt-compute~=33.0
+azure-eventgrid~=4.20
+azure-monitor-ingestion~=1.0
+azure-core~=1.32

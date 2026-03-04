@@ -1,0 +1,25 @@
+# =============================================================================
+# Example: Event Grid Consumer – terraform.tfvars
+# =============================================================================
+# Fill in these values and run `terraform apply`.
+# =============================================================================
+
+subscription_id = "00000000-0000-0000-0000-000000000000"
+
+# Get this from the main module: terraform output eventgrid_topic_id
+eventgrid_topic_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-sku-availability-alert/providers/Microsoft.EventGrid/topics/egt-skucheck-xxxxxxxx"
+
+# Microsoft Teams Incoming Webhook URL
+# (Channel > ... > Connectors > Incoming Webhook > Configure > copy URL)
+notification_url = "https://outlook.office.com/webhook/..."
+
+# Optional: only notify for specific SKUs (empty = all)
+# sku_filter = ["Standard_D4s_v5", "Standard_E8s_v5"]
+
+location            = "swedencentral"
+resource_group_name = "rg-sku-alert-consumer"
+
+tags = {
+  environment = "production"
+  project     = "sku-availability-consumer"
+}

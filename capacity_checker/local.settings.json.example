@@ -1,0 +1,19 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "FUNCTIONS_WORKER_RUNTIME": "python",
+    "AzureWebJobsStorage": "UseDevelopmentStorage=true",
+    "STORAGE_ACCOUNT_NAME": "<your-storage-account>",
+    "CONFIG_CONTAINER_NAME": "sku-config",
+    "CONFIG_BLOB_NAME": "sku_config.json",
+    "AZURE_SUBSCRIPTION_ID": "<your-subscription-id>",
+    "CHECKS_RESOURCE_GROUP_NAME": "<your-checks-rg>",
+    "EVENTGRID_TOPIC_ENDPOINT": "<your-eventgrid-endpoint>",
+    "STATE_TABLE_NAME": "skuavailabilitystate",
+    "DCE_ENDPOINT": "<your-dce-endpoint>",
+    "DCR_RULE_ID": "<your-dcr-immutable-id>",
+    "DCR_STREAM": "Custom-SkuAvailability_CL",
+    "AZURE_CLIENT_ID": "<your-managed-identity-client-id>",
+    "SCHEDULE": "0 */5 * * * *"
+  }
+}
