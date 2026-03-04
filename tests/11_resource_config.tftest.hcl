@@ -5,14 +5,12 @@
 
 mock_provider "azurerm" {}
 mock_provider "random" {}
-mock_provider "null" {}
 
 variables {
   subscription_id     = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
   location            = "westeurope"
   resource_group_name = "rg-custom-test"
   check_interval_cron = "0 0 */2 * * *"
-  sku_config_file     = "sku_config.json"
   networking          = {}
   allowed_ips         = []
   tags = {
@@ -245,8 +243,8 @@ run "rbac_roles_exist" {
   }
 
   assert {
-    condition     = azurerm_role_assignment.blob_owner.role_definition_name == "Storage Blob Data Owner"
-    error_message = "UAI should have Storage Blob Data Owner on storage"
+    condition     = azurerm_role_assignment.blob_contributor.role_definition_name == "Storage Blob Data Contributor"
+    error_message = "UAI should have Storage Blob Data Contributor on storage"
   }
 
   assert {

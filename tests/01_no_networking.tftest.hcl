@@ -6,12 +6,10 @@
 
 mock_provider "azurerm" {}
 mock_provider "random" {}
-mock_provider "null" {}
 
 variables {
   subscription_id = "00000000-0000-0000-0000-000000000000"
   location        = "swedencentral"
-  sku_config_file = "sku_config.json"
   networking      = {}
   allowed_ips     = []
   tags = {
@@ -54,6 +52,15 @@ run "no_networking_eventgrid_public" {
   assert {
     condition     = azurerm_eventgrid_topic.this.public_network_access_enabled == true
     error_message = "Event Grid should have public access when networking is disabled"
+  }
+}
+
+run "no_networking_function_app_public" {
+  command = plan
+
+  assert {
+    condition     = azurerm_function_app_flex_consumption.this.public_network_access_enabled == true
+    error_message = "Function App should have public access when networking is disabled"
   }
 }
 

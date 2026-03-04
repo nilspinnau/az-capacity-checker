@@ -13,11 +13,11 @@ resource "azurerm_storage_account" "this" {
   infrastructure_encryption_enabled = true
   local_user_enabled                = false
   default_to_oauth_authentication   = true
-  # Keep public endpoint enabled; access control is handled by
-  # azurerm_storage_account_network_rules (Deny + allowed_ips).
-  # Setting this to false disables the public endpoint entirely,
-  # breaking Terraform data-plane operations from outside the VNet.
-  public_network_access_enabled = true
+  # When private networking is enabled and no allowed_ips are set,
+  # disable the public endpoint entirely – all access goes through PEs.
+  # When allowed_ips are set, keep the public endpoint open; access
+  # control is handled by azurerm_storage_account_network_rules.
+  public_network_access_enabled = !local.networking_enabled || local.firewall_enabled
   tags                          = var.tags
 }
 
@@ -31,12 +31,4 @@ resource "azurerm_storage_container" "deployments" {
   storage_account_id = azurerm_storage_account.this.id
 }
 
-resource "azurerm_storage_blob" "sku_config" {
-  name                   = "sku_config.json"
-  storage_container_name = azurerm_storage_container.config.name
-  storage_account_name   = azurerm_storage_account.this.name
-  type                   = "Block"
-  source                 = var.sku_config_file
-  content_md5            = filemd5(var.sku_config_file)
-  content_type           = "application/json"
-}
+

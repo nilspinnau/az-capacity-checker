@@ -15,9 +15,6 @@ subscription_id = "00000000-0000-0000-0000-000000000000"
 location            = "westeurope"
 resource_group_name = "rg-sku-availability-alert"
 
-# Path to the local SKU config JSON (uploaded to blob storage on deploy)
-sku_config_file = "sku_config.json"
-
 # CRON expression for check frequency (default: every 5 min)
 # check_interval_cron = "0 */5 * * * *"
 

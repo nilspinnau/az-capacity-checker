@@ -3,6 +3,10 @@
 These tests inject synthetic records into Log Analytics via the Logs Ingestion
 API and publish test events to Event Grid to validate the end-to-end pipeline.
 
+Test records are tagged with ErrorMessage="[INTEGRATION_TEST]" so they can be
+identified and purged.  A session-scoped finalizer in conftest.py submits a
+Log Analytics purge request automatically after tests complete.
+
 Prerequisites:
   1. Deploy the infrastructure: terraform apply
   2. Export outputs: terraform output -json > tests/integration/tf_output.json
@@ -23,13 +27,20 @@ from azure.core.messaging import CloudEvent
 from azure.storage.blob import BlobServiceClient
 from azure.data.tables import TableServiceClient, UpdateMode
 
+# Marker embedded in every test record so post-run cleanup can target them.
+TEST_MARKER = "[INTEGRATION_TEST]"
+
 
 # ---------------------------------------------------------------------------
 # Dummy data generation
 # ---------------------------------------------------------------------------
 
 def generate_dummy_records(count: int = 20) -> list[dict]:
-    """Generate realistic-looking SKU availability records for testing."""
+    """Generate realistic-looking SKU availability records for testing.
+
+    Every record carries ``TEST_MARKER`` in the ErrorMessage field so it can
+    be identified and purged from Log Analytics after the test run.
+    """
     skus = [
         ("Standard_D4s_v5", "eastus", "1"),
         ("Standard_E8s_v5", "westeurope", ""),
@@ -52,6 +63,10 @@ def generate_dummy_records(count: int = 20) -> list[dict]:
         elif is_available and (i - len(skus) - 1) % 5 == 0:
             state_change = "became_available"
 
+        error_code = "" if is_available else "SkuNotAvailable"
+        # Always include the test marker so cleanup can find these records.
+        error_message = TEST_MARKER if is_available else f"{TEST_MARKER} The requested VM size is not available."
+
         records.append({
             "TimeGenerated": (base_time + offset).isoformat(),
             "SkuName": sku_name,
@@ -59,8 +74,8 @@ def generate_dummy_records(count: int = 20) -> list[dict]:
             "Zone": zone,
             "Available": is_available,
             "DesiredCount": 1,
-            "ErrorCode": "" if is_available else "SkuNotAvailable",
-            "ErrorMessage": "" if is_available else "The requested VM size is not available in the current region.",
+            "ErrorCode": error_code,
+            "ErrorMessage": error_message,
             "CheckDurationSec": round(1.5 + (i % 10) * 0.3, 2),
             "StateChange": state_change,
         })

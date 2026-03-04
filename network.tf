@@ -50,13 +50,15 @@ resource "azurerm_subnet" "private_endpoints" {
 }
 
 # -----------------------------------------------------------------------------
-# Storage Account – network rules (default deny when networking is enabled)
+# Storage Account – network rules (firewall allow-list)
+# Created only when allowed_ips contains entries, because with private
+# networking alone the public endpoint is disabled entirely
+# (public_network_access_enabled = false on the storage account).
 # Bypass "AzureServices" allows the Function App platform to access storage
-# even through the firewall.  allowed_ips opens the public endpoint to specific
-# IPv4 addresses / CIDRs (e.g. operator workstations).
+# even through the firewall.
 # -----------------------------------------------------------------------------
 resource "azurerm_storage_account_network_rules" "this" {
-  count = local.networking_enabled || local.firewall_enabled ? 1 : 0
+  count = local.firewall_enabled ? 1 : 0
 
   storage_account_id         = azurerm_storage_account.this.id
   default_action             = "Deny"
@@ -68,6 +70,5 @@ resource "azurerm_storage_account_network_rules" "this" {
     azurerm_private_endpoint.storage_blob,
     azurerm_private_endpoint.storage_table,
     azurerm_private_endpoint.storage_queue,
-    azurerm_storage_blob.sku_config,
   ]
 }

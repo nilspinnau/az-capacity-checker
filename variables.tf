@@ -27,17 +27,6 @@ variable "check_interval_cron" {
   default     = "0 */5 * * * *" # Every 5 minutes
 }
 
-variable "sku_config_file" {
-  description = "Path to a local JSON file containing the SKU availability checks. The file is uploaded to Azure Blob Storage and read by the Function App at runtime. See examples/sku_config.json for the expected format."
-  type        = string
-  default     = "sku_config.json"
-
-  validation {
-    condition     = can(regex("\\.json$", var.sku_config_file))
-    error_message = "sku_config_file must be a .json file."
-  }
-}
-
 variable "tags" {
   description = "Tags applied to all resources"
   type        = map(string)

@@ -5,12 +5,10 @@
 
 mock_provider "azurerm" {}
 mock_provider "random" {}
-mock_provider "null" {}
 
 variables {
   subscription_id = "00000000-0000-0000-0000-000000000000"
   location        = "swedencentral"
-  sku_config_file = "sku_config.json"
   networking = {
     enabled                     = true
     subnet_function_app_id      = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-hub/providers/Microsoft.Network/virtualNetworks/vnet-hub/subnets/snet-func"
@@ -82,6 +80,15 @@ run "byo_subnets_eventgrid_private" {
   assert {
     condition     = azurerm_eventgrid_topic.this.public_network_access_enabled == false
     error_message = "Event Grid should disable public access when networking is enabled"
+  }
+}
+
+run "byo_subnets_function_app_private" {
+  command = plan
+
+  assert {
+    condition     = azurerm_function_app_flex_consumption.this.public_network_access_enabled == false
+    error_message = "Function App should disable public access when networking is enabled"
   }
 }
 

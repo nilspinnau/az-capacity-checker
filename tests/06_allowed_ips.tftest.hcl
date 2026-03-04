@@ -7,13 +7,11 @@
 
 mock_provider "azurerm" {}
 mock_provider "random" {}
-mock_provider "null" {}
 
 # ---------- With networking + allowed_ips ------------------------------------
 variables {
   subscription_id = "00000000-0000-0000-0000-000000000000"
   location        = "swedencentral"
-  sku_config_file = "sku_config.json"
   allowed_ips     = ["203.0.113.10", "198.51.100.0/24"]
   networking = {
     enabled = true
@@ -48,6 +46,15 @@ run "allowed_ips_applied_to_eventgrid" {
   }
 }
 
+run "allowed_ips_function_app_public" {
+  command = plan
+
+  assert {
+    condition     = azurerm_function_app_flex_consumption.this.public_network_access_enabled == true
+    error_message = "Function App public access should be enabled when allowed_ips is set"
+  }
+}
+
 # ---------- With networking but NO allowed_ips → fully private ---------------
 run "no_allowed_ips_disables_eventgrid_public_access" {
   command = plan
@@ -67,6 +74,11 @@ run "no_allowed_ips_disables_eventgrid_public_access" {
   assert {
     condition     = azurerm_eventgrid_topic.this.inbound_ip_rule == null || length(azurerm_eventgrid_topic.this.inbound_ip_rule) == 0
     error_message = "Event Grid should have no inbound IP rules when allowed_ips is empty"
+  }
+
+  assert {
+    condition     = azurerm_function_app_flex_consumption.this.public_network_access_enabled == false
+    error_message = "Function App public access should be disabled when allowed_ips is empty"
   }
 }
 
@@ -104,5 +116,10 @@ run "allowed_ips_without_networking_enables_eventgrid_firewall" {
   assert {
     condition     = length(azurerm_eventgrid_topic.this.inbound_ip_rule) == 1
     error_message = "Event Grid should have 1 inbound IP rule"
+  }
+
+  assert {
+    condition     = azurerm_function_app_flex_consumption.this.public_network_access_enabled == true
+    error_message = "Function App public access should be enabled when allowed_ips is set (no networking)"
   }
 }

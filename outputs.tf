@@ -28,9 +28,14 @@ output "managed_identity_principal_id" {
   value       = azurerm_user_assigned_identity.this.principal_id
 }
 
-output "config_upload_command" {
-  description = "Azure CLI command to update the SKU config blob (after out-of-band changes)"
-  value       = "az storage blob upload --account-name ${azurerm_storage_account.this.name} --container-name ${azurerm_storage_container.config.name} --name sku_config.json --file sku_config.json --auth-mode login --overwrite"
+output "config_container_name" {
+  description = "Name of the blob container holding the SKU config file"
+  value       = azurerm_storage_container.config.name
+}
+
+output "networking_enabled" {
+  description = "Whether private networking is active (storage is fully private)"
+  value       = local.networking_enabled && !local.firewall_enabled
 }
 
 output "log_analytics_workspace_id" {

@@ -5,12 +5,10 @@
 
 mock_provider "azurerm" {}
 mock_provider "random" {}
-mock_provider "null" {}
 
 variables {
   subscription_id = "00000000-0000-0000-0000-000000000000"
   location        = "swedencentral"
-  sku_config_file = "sku_config.json"
 }
 
 # --- subscription_id validation ---
@@ -34,29 +32,5 @@ run "invalid_subscription_id_rejected" {
 
   expect_failures = [
     var.subscription_id,
-  ]
-}
-
-# --- sku_config_file validation ---
-
-run "valid_sku_config_file" {
-  command = plan
-
-  variables {
-    sku_config_file = "examples/sku_config.json"
-  }
-
-  # Plan should succeed with a .json file
-}
-
-run "invalid_sku_config_file_rejected" {
-  command = plan
-
-  variables {
-    sku_config_file = "config.yaml"
-  }
-
-  expect_failures = [
-    var.sku_config_file,
   ]
 }

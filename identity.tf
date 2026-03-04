@@ -15,19 +15,11 @@ resource "azurerm_role_assignment" "checks_contributor" {
   principal_id         = azurerm_user_assigned_identity.this.principal_id
 }
 
-# Storage Blob Data Owner – runtime lease management + blob access
-resource "azurerm_role_assignment" "blob_owner" {
+# Storage Blob Data Contributor – deployment storage + read SKU config blob
+resource "azurerm_role_assignment" "blob_contributor" {
   scope                = azurerm_storage_account.this.id
-  role_definition_name = "Storage Blob Data Owner"
+  role_definition_name = "Storage Blob Data Contributor"
   principal_id         = azurerm_user_assigned_identity.this.principal_id
-}
-
-# Storage Blob Data Owner (system-assigned) – required by the Flex Consumption
-# platform for internal deployment and lease operations.
-resource "azurerm_role_assignment" "blob_owner_system" {
-  scope                = azurerm_storage_account.this.id
-  role_definition_name = "Storage Blob Data Owner"
-  principal_id         = azurerm_function_app_flex_consumption.this.identity[0].principal_id
 }
 
 # Storage Table Data Contributor – read/write state table

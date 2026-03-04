@@ -5,12 +5,10 @@
 
 mock_provider "azurerm" {}
 mock_provider "random" {}
-mock_provider "null" {}
 
 variables {
   subscription_id = "00000000-0000-0000-0000-000000000000"
   location        = "swedencentral"
-  sku_config_file = "sku_config.json"
   networking = {
     enabled = true
   }

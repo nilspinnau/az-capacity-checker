@@ -29,10 +29,15 @@ resource "azurerm_function_app_flex_consumption" "this" {
 
   https_only = true
 
+  # Public access stays enabled when there is no networking OR when allowed IPs
+  # are configured (so the firewall can let them through).  It is only disabled
+  # when full VNet networking is active and no allowed IPs are given.
+  public_network_access_enabled = !local.networking_enabled || local.firewall_enabled
+
   webdeploy_publish_basic_authentication_enabled = false
 
   identity {
-    type         = "SystemAssigned, UserAssigned"
+    type         = "UserAssigned"
     identity_ids = [azurerm_user_assigned_identity.this.id]
   }
 
@@ -76,32 +81,8 @@ resource "azurerm_function_app_flex_consumption" "this" {
   tags = var.tags
 
   depends_on = [
-    azurerm_role_assignment.blob_owner
+    azurerm_role_assignment.blob_contributor
   ]
 }
 
-# Deploy the function code via Azure Functions Core Tools (AAD auth, no basic auth).
-resource "null_resource" "function_deploy" {
 
-  triggers = {
-    code_hash         = filesha256("${path.module}/capacity_checker/function_app.py")
-    requirements_hash = filesha256("${path.module}/capacity_checker/requirements.txt")
-    host_hash         = filesha256("${path.module}/capacity_checker/host.json")
-  }
-
-  provisioner "local-exec" {
-    command     = "func azure functionapp publish ${azurerm_function_app_flex_consumption.this.name} --python --build remote --nozip --force"
-    working_dir = "${path.module}/capacity_checker"
-  }
-
-  depends_on = [
-    azurerm_function_app_flex_consumption.this,
-    azurerm_role_assignment.blob_owner,
-    # When networking is enabled, ensure PEs + DNS are ready so Kudu routes
-    # storage writes through VNet → PE (PE traffic bypasses the firewall).
-    azurerm_private_endpoint.storage_blob,
-    azurerm_private_endpoint.storage_table,
-    azurerm_private_endpoint.storage_queue,
-    azurerm_private_dns_zone_virtual_network_link.this,
-  ]
-}

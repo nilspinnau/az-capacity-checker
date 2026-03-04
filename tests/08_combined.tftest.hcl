@@ -5,12 +5,10 @@
 
 mock_provider "azurerm" {}
 mock_provider "random" {}
-mock_provider "null" {}
 
 variables {
   subscription_id = "00000000-0000-0000-0000-000000000000"
   location        = "swedencentral"
-  sku_config_file = "sku_config.json"
   allowed_ips     = ["203.0.113.10"]
   networking = {
     enabled                       = true
@@ -69,5 +67,14 @@ run "combined_eventgrid_firewall" {
   assert {
     condition     = length(azurerm_eventgrid_topic.this.inbound_ip_rule) == 1
     error_message = "Event Grid should have 1 inbound IP rule from allowed_ips"
+  }
+}
+
+run "combined_function_app_public" {
+  command = plan
+
+  assert {
+    condition     = azurerm_function_app_flex_consumption.this.public_network_access_enabled == true
+    error_message = "Function App public access should be enabled when allowed_ips is set (firewall mode)"
   }
 }

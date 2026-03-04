@@ -1,0 +1,72 @@
+{
+  "config_container_name": {
+    "sensitive": false,
+    "type": "string",
+    "value": "sku-config"
+  },
+  "dce_endpoint": {
+    "sensitive": false,
+    "type": "string",
+    "value": "https://dce-skucheck-1a028d25-1zdf.swedencentral-1.ingest.monitor.azure.com"
+  },
+  "dcr_immutable_id": {
+    "sensitive": false,
+    "type": "string",
+    "value": "dcr-5d249798c49642a2a43898cb4e5804e5"
+  },
+  "eventgrid_topic_endpoint": {
+    "sensitive": false,
+    "type": "string",
+    "value": "https://egt-skucheck-1a028d25.swedencentral-1.eventgrid.azure.net/api/events"
+  },
+  "eventgrid_topic_id": {
+    "sensitive": false,
+    "type": "string",
+    "value": "/subscriptions/b1e7d59a-db25-4be3-ac43-db48ca0b4fa1/resourceGroups/rg-sku-alert-02-standalone/providers/Microsoft.EventGrid/topics/egt-skucheck-1a028d25"
+  },
+  "function_app_name": {
+    "sensitive": false,
+    "type": "string",
+    "value": "func-skucheck-1a028d25"
+  },
+  "log_analytics_workspace_customer_id": {
+    "sensitive": false,
+    "type": "string",
+    "value": "25b4be45-4ab8-4bb9-a14b-dbbc6a82f5a3"
+  },
+  "log_analytics_workspace_id": {
+    "sensitive": false,
+    "type": "string",
+    "value": "/subscriptions/b1e7d59a-db25-4be3-ac43-db48ca0b4fa1/resourceGroups/rg-sku-alert-02-standalone/providers/Microsoft.OperationalInsights/workspaces/log-skucheck-1a028d25"
+  },
+  "managed_identity_principal_id": {
+    "sensitive": false,
+    "type": "string",
+    "value": "2c50825d-5aef-4c5c-bba1-9fed5eb9a3fd"
+  },
+  "networking_enabled": {
+    "sensitive": false,
+    "type": "bool",
+    "value": true
+  },
+  "resource_group_name": {
+    "sensitive": false,
+    "type": "string",
+    "value": "rg-sku-alert-02-standalone"
+  },
+  "storage_account_name": {
+    "sensitive": false,
+    "type": "string",
+    "value": "skucheck1a028d25"
+  },
+  "vnet_id": {
+    "sensitive": false,
+    "type": "string",
+    "value": "/subscriptions/b1e7d59a-db25-4be3-ac43-db48ca0b4fa1/resourceGroups/rg-sku-alert-02-standalone/providers/Microsoft.Network/virtualNetworks/vnet-skucheck-1a028d25"
+  },
+  "workbook_id": {
+    "sensitive": false,
+    "type": "string",
+    "value": "/subscriptions/b1e7d59a-db25-4be3-ac43-db48ca0b4fa1/resourceGroups/rg-sku-alert-02-standalone/providers/Microsoft.Insights/workbooks/a15fed7b-2924-2a95-5e15-0175fc2d2d08"
+  }
+}

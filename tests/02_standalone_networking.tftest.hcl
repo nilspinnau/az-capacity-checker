@@ -4,12 +4,10 @@
 
 mock_provider "azurerm" {}
 mock_provider "random" {}
-mock_provider "null" {}
 
 variables {
   subscription_id = "00000000-0000-0000-0000-000000000000"
   location        = "swedencentral"
-  sku_config_file = "sku_config.json"
   networking = {
     enabled                       = true
     vnet_address_space_cidr       = "10.2.0.0/24"
@@ -104,17 +102,17 @@ run "standalone_creates_private_endpoints" {
   }
 }
 
-run "standalone_storage_network_rules" {
+run "standalone_storage_fully_private" {
   command = plan
 
   assert {
-    condition     = length(azurerm_storage_account_network_rules.this) == 1
-    error_message = "Should create storage network rules in standalone mode"
+    condition     = length(azurerm_storage_account_network_rules.this) == 0
+    error_message = "Should NOT create storage network rules without allowed_ips"
   }
 
   assert {
-    condition     = azurerm_storage_account_network_rules.this[0].default_action == "Deny"
-    error_message = "Storage default action should be Deny"
+    condition     = azurerm_storage_account.this.public_network_access_enabled == false
+    error_message = "Storage should be fully private (public_network_access_enabled = false)"
   }
 }
 
@@ -124,5 +122,14 @@ run "standalone_eventgrid_private" {
   assert {
     condition     = azurerm_eventgrid_topic.this.public_network_access_enabled == false
     error_message = "Event Grid should disable public access when networking is enabled"
+  }
+}
+
+run "standalone_function_app_private" {
+  command = plan
+
+  assert {
+    condition     = azurerm_function_app_flex_consumption.this.public_network_access_enabled == false
+    error_message = "Function App should disable public access when networking is enabled"
   }
 }
